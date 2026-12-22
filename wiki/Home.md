@@ -1,7 +1,8 @@
 # Omarchy Hangman
 
 Terminal Hangman for Omarchy: offline, kid-safe categories, difficulty
-levels, ASCII gallows, hints, and a score/streak across rounds. Python
+levels, ASCII gallows, visual A–Z keyboard, full-word solve, two-player
+pass-and-play mode, hints, and persistent local stats/streaks. Python
 standard library only — no dependencies, no network.
 
 ## Quick start
@@ -12,7 +13,7 @@ cd omarchy-hangman
 python3 -m omarchy_hangman
 ```
 
-Or, as an Omarchy plugin, use the bar tile / launcher:
+Or, as an Omarchy plugin, click the bar tile (`BarWidget.qml`) or run the launcher:
 
 ```bash
 ./scripts/launch.sh --category animals --difficulty easy
@@ -20,7 +21,7 @@ Or, as an Omarchy plugin, use the bar tile / launcher:
 
 ## Pages
 
-- [Playing](Playing.md) — rules, controls, categories, difficulty, scoring.
+- [Playing](Playing.md) — rules, controls, 9 categories, full-word solve, 2-player mode, stats.
 - [Development](Development.md) — layout, tests, demo/selftest, adding words.
 
 ## Verify an install (headless)
