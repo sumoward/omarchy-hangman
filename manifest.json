@@ -1,0 +1,43 @@
+{
+  "author": "Brian Ward",
+  "barWidget": {
+    "allowMultiple": false,
+    "category": "Games",
+    "defaultSection": "center",
+    "defaults": {
+      "category": "any",
+      "difficulty": "medium"
+    },
+    "description": "Launch the terminal Hangman game (scripts/launch.sh).",
+    "displayName": "Hangman",
+    "schema": [
+      {
+        "defaultValue": "any",
+        "description": "animals, food, nature, school, science, places, general, or any.",
+        "key": "category",
+        "label": "Word category",
+        "type": "string"
+      },
+      {
+        "defaultValue": "medium",
+        "description": "easy (8 lives), medium (6 lives), or hard (5 lives).",
+        "key": "difficulty",
+        "label": "Difficulty",
+        "type": "string"
+      }
+    ]
+  },
+  "category": "Games",
+  "description": "Terminal Hangman for Omarchy: offline kid-safe categories, difficulty levels, ASCII gallows, hints, score and streaks.",
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "id": "io.github.sumoward.hangman",
+  "kinds": [
+    "bar-widget"
+  ],
+  "license": "MIT",
+  "name": "Omarchy Hangman",
+  "schemaVersion": 1,
+  "version": "0.1.0"
+}

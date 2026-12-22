@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omarchy-hangman"
+version = "0.1.0"
+description = "Terminal Hangman for Omarchy: offline, kid-safe categories, ASCII gallows, hints, score and streaks. Python standard library only."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Brian Ward" }]
+keywords = ["omarchy", "hangman", "game", "terminal", "kids"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment",
+]
+dependencies = []
+
+[project.scripts]
+omarchy-hangman = "omarchy_hangman.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/sumoward/omarchy-hangman"
+Issues = "https://github.com/sumoward/omarchy-hangman/issues"
+
+[tool.setuptools]
+packages = ["omarchy_hangman"]
