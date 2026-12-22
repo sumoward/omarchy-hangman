@@ -109,3 +109,11 @@ See the [wiki](wiki/Home.md), [CONTRIBUTING.md](CONTRIBUTING.md), and
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Brian Ward.
+
+
+## Install and remove
+
+```sh
+omarchy plugin add https://github.com/sumoward/omarchy-hangman.git --enable
+omarchy plugin remove io.github.sumoward.hangman
+```
