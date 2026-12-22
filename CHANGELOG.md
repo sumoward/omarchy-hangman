@@ -6,6 +6,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+### Fixed
+
+- Fixed critical interactive input bug where typing `h` triggered a hint and `q`
+  quit the game instead of guessing the letters H and Q.
+- Fixed `scripts/launch.sh` empty argument quoting when invoked with no flags.
+- Fixed gallows stage scaling so intermediate mistakes on easy (8 lives) never
+  jump prematurely to the final losing frame.
+- Fixed `BarWidget.qml` contrast and wired manifest `category`/`difficulty`
+  settings through to `scripts/launch.sh`.
+
+### Added
+
+- Expanded word lists to 265+ words across nine categories (added `space` and
+  `sports`) and prevented back-to-back repeat words within a session.
+- Visual A–Z keyboard strip, lives bar, persistent clue display on the board,
+  and optional ANSI colours (respecting `NO_COLOR`, `TERM=dumb`, `--no-colour`).
+- Full-word solve (`solve <word>` or typing a word of matching length).
+- Two-player pass-and-play mode (`--two-player`) with hidden word entry.
+- In-game `category`, `difficulty`, `new`/`skip`, `stats`, and `help` commands.
+- Local offline all-time statistics (`~/.local/share/omarchy-hangman/stats.json`,
+  `--stats`, `--no-save`).
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

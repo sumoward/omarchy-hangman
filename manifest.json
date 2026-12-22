@@ -13,7 +13,7 @@
     "schema": [
       {
         "defaultValue": "any",
-        "description": "animals, food, nature, school, science, places, general, or any.",
+        "description": "animals, food, general, nature, places, school, science, space, sports, or any.",
         "key": "category",
         "label": "Word category",
         "type": "string"
@@ -28,7 +28,7 @@
     ]
   },
   "category": "Games",
-  "description": "Terminal Hangman for Omarchy: offline kid-safe categories, difficulty levels, ASCII gallows, hints, score and streaks.",
+  "description": "Terminal Hangman for Omarchy: offline kid-safe categories, difficulty levels, ASCII gallows, visual A-Z keyboard, full-word solve, two-player mode, hints, stats and streaks.",
   "entryPoints": {
     "barWidget": "BarWidget.qml"
   },
@@ -39,5 +39,5 @@
   "license": "MIT",
   "name": "Omarchy Hangman",
   "schemaVersion": 1,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

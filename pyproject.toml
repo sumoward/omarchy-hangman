@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omarchy-hangman"
-version = "0.1.0"
+version = "0.2.0"
 description = "Terminal Hangman for Omarchy: offline, kid-safe categories, ASCII gallows, hints, score and streaks. Python standard library only."
 readme = "README.md"
 requires-python = ">=3.10"

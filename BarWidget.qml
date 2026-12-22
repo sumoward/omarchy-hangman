@@ -1,28 +1,47 @@
-// Omarchy Hangman — bar widget stub.
+// Omarchy Hangman — bar widget launcher.
 //
-// The game itself is a terminal program (omarchy_hangman/ + scripts/launch.sh).
-// This widget is only a launcher tile for the bar: clicking it should run
-// scripts/launch.sh. Wire the click to your shell's process launcher if your
-// Omarchy version needs a different call than Quickshell's execDetached.
+// Launches scripts/launch.sh with the configured category and difficulty
+// settings. Uses readable contrast styling for Omarchy panels.
 import QtQuick
 import Quickshell
 
 Item {
     id: root
-    implicitWidth: label.implicitWidth + 16
+    property var settings: ({})
+
+    implicitWidth: pill.implicitWidth
     implicitHeight: 28
 
-    Text {
-        id: label
-        anchors.centerIn: parent
-        text: "Hangman"
-        color: "#1a1a1a"
-    }
-
-    MouseArea {
+    Rectangle {
+        id: pill
         anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached(["bash", "-lc",
-            "exec \"$HOME/.config/omarchy/plugins/io.github.sumoward.hangman/scripts/launch.sh\""])
+        implicitWidth: label.implicitWidth + 18
+        radius: 6
+        color: mouseArea.containsMouse ? "#313244" : "transparent"
+
+        Text {
+            id: label
+            anchors.centerIn: parent
+            text: "Hangman"
+            color: "#cdd6f4"
+            font.pixelSize: 13
+            font.bold: mouseArea.containsMouse
+        }
+
+        MouseArea {
+            id: mouseArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                var cat = (root.settings && root.settings.category) ? String(root.settings.category) : "any"
+                var diff = (root.settings && root.settings.difficulty) ? String(root.settings.difficulty) : "medium"
+                Quickshell.execDetached([
+                    "bash", "-lc",
+                    "exec \"$HOME/.config/omarchy/plugins/io.github.sumoward.hangman/scripts/launch.sh\" --category \"$1\" --difficulty \"$2\"",
+                    "--", cat, diff
+                ])
+            }
+        }
     }
 }

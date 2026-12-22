@@ -1,8 +1,10 @@
 import io
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 from omarchy_hangman.cli import build_parser, main
+from omarchy_hangman.game import HangmanGame
 
 
 def run(argv):
@@ -34,8 +36,38 @@ class TestCli(unittest.TestCase):
     def test_list_categories(self):
         code, out = run(["--list-categories"])
         self.assertEqual(code, 0)
-        for name in ("animals", "food", "school", "general"):
+        for name in ("animals", "food", "school", "general", "space", "sports"):
             self.assertIn(name, out)
+
+    def test_interactive_allows_guessing_h_and_q(self):
+        # Regression test: 'h' and 'q' must guess letters H and Q, not trigger hint/quit.
+        inputs = iter(["q", "u", "e", "n", "h", "quit"])
+        fake_game = HangmanGame(word="QUENCH", category="general", difficulty="medium")
+        out = io.StringIO()
+        with (
+            mock.patch("omarchy_hangman.cli._new_game", return_value=fake_game),
+            mock.patch("builtins.input", side_effect=lambda _="": next(inputs)),
+            redirect_stdout(out),
+        ):
+            code = main(["--no-save", "--no-colour"])
+        text = out.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("'Q' is in the word", text)
+        self.assertIn("'H' is in the word", text)
+
+    def test_interactive_solve_command(self):
+        inputs = iter(["solve horse", "n"])
+        fake_game = HangmanGame(word="HORSE", category="animals", difficulty="easy")
+        out = io.StringIO()
+        with (
+            mock.patch("omarchy_hangman.cli._new_game", return_value=fake_game),
+            mock.patch("builtins.input", side_effect=lambda _="": next(inputs)),
+            redirect_stdout(out),
+        ):
+            code = main(["--no-save", "--no-colour"])
+        text = out.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("You won!", text)
 
     def test_parser_defaults_and_choices(self):
         args = build_parser().parse_args([])

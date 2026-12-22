@@ -1,8 +1,25 @@
+import io
+import os
 import random
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from omarchy_hangman.game import GALLOWS, HangmanGame, Session, render_gallows
+from omarchy_hangman.game import (
+    GALLOWS,
+    HangmanGame,
+    LifetimeStats,
+    Session,
+    render_gallows,
+    should_colour,
+)
 from omarchy_hangman.words import WORD_LISTS, categories, choose_word, pool_for
+
+
+class FakeTTY(io.StringIO):
+    def isatty(self):
+        return True
 
 
 class TestGame(unittest.TestCase):
@@ -30,6 +47,16 @@ class TestGame(unittest.TestCase):
         self.assertEqual(g.remaining, 0)
         self.assertEqual(g.score(), 0)
 
+    def test_full_word_solve(self):
+        g = HangmanGame(word="QUILT", difficulty="medium")
+        self.assertEqual(g.guess_word("WRONG"), "wrong")
+        self.assertEqual(g.guess_word("WRONG"), "repeat")
+        self.assertEqual(g.remaining, 5)
+        self.assertEqual(g.guess_word("123"), "invalid")
+        self.assertEqual(g.guess_word("quilt"), "won")
+        self.assertTrue(g.is_won)
+        self.assertGreater(g.score(), 0)
+
     def test_difficulty_lives(self):
         self.assertEqual(HangmanGame(word="CAT", difficulty="easy").max_wrong, 8)
         self.assertEqual(HangmanGame(word="CAT", difficulty="medium").max_wrong, 6)
@@ -39,6 +66,8 @@ class TestGame(unittest.TestCase):
         g = HangmanGame(word="HORSE", hint_text="You can ride it")
         lives = g.remaining
         self.assertIn("ride", g.use_hint())
+        self.assertTrue(g.clue_shown)
+        self.assertIn("ride", g.board())
         self.assertIn("H", g.use_hint())  # second hint reveals a letter
         self.assertEqual(g.remaining, lives)
         self.assertEqual(g.hints_used, 2)
@@ -51,8 +80,33 @@ class TestGame(unittest.TestCase):
         self.assertEqual(render_gallows(6, 6), GALLOWS[-1])
         self.assertEqual(render_gallows(99, 6), GALLOWS[-1])
         self.assertEqual(len(GALLOWS), 7)
+        # Intermediate mistakes never show the final losing stage early.
+        self.assertNotEqual(render_gallows(7, 8), GALLOWS[-1])
+        self.assertNotEqual(render_gallows(1, 8), GALLOWS[0])
         with self.assertRaises(ValueError):
             render_gallows(0, 0)
+
+    def test_keyboard_strip_and_board_colour(self):
+        g = HangmanGame(word="CAT")
+        g.guess("C")
+        g.guess("Z")
+        plain = g.board(colour=False, show_keyboard=True)
+        self.assertNotIn("\033[", plain)
+        self.assertIn("[C]", plain)
+        coloured = g.board(colour=True, show_keyboard=True)
+        self.assertIn("\033[", coloured)
+
+    def test_colour_policy(self):
+        self.assertFalse(should_colour(FakeTTY(), no_colour=True, force_colour=True))
+        with mock.patch.dict(os.environ, {"NO_COLOR": "1"}):
+            self.assertFalse(should_colour(FakeTTY()))
+            self.assertTrue(should_colour(io.StringIO(), force_colour=True))
+        env = {k: v for k, v in os.environ.items() if k.upper() not in ("NO_COLOR", "TERM")}
+        with mock.patch.dict(os.environ, {**env, "TERM": "dumb"}, clear=True):
+            self.assertFalse(should_colour(FakeTTY()))
+        with mock.patch.dict(os.environ, {**env, "TERM": "xterm-256color"}, clear=True):
+            self.assertFalse(should_colour(io.StringIO()))
+            self.assertTrue(should_colour(FakeTTY()))
 
     def test_bad_word_rejected(self):
         with self.assertRaises(ValueError):
@@ -76,18 +130,33 @@ class TestGame(unittest.TestCase):
         self.assertEqual(s.best_streak, 1)
         self.assertIn("Score:", s.summary())
 
+    def test_lifetime_stats_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            stats = LifetimeStats.load(path)
+            self.assertEqual(stats.games_played, 0)
+            g = HangmanGame(word="CAT", category="animals")
+            for c in "CAT":
+                g.guess(c)
+            stats.record(g)
+            self.assertTrue(stats.save(path))
+            reloaded = LifetimeStats.load(path)
+            self.assertEqual(reloaded.wins, 1)
+            self.assertEqual(reloaded.category_wins["animals"], 1)
+            self.assertIn("All-Time Stats", reloaded.format_report())
+
 
 class TestWords(unittest.TestCase):
     def test_categories_present_and_kid_safe_shape(self):
         self.assertTrue(
-            {"animals", "food", "nature", "school", "science", "places", "general"}
+            {"animals", "food", "nature", "school", "science", "places", "general", "space", "sports"}
             <= set(categories())
         )
         for category, entries in WORD_LISTS.items():
-            self.assertGreaterEqual(len(entries), 15, category)
+            self.assertGreaterEqual(len(entries), 25, category)
             seen = set()
             for word, hint in entries:
-                self.assertTrue(word.isalpha() and word.isupper(), word)
+                self.assertTrue(word.isalpha() and word.isupper() and word.isascii(), word)
                 self.assertTrue(hint.strip(), word)
                 self.assertNotIn(word, seen, f"duplicate {word} in {category}")
                 seen.add(word)
@@ -97,6 +166,13 @@ class TestWords(unittest.TestCase):
         b = choose_word("animals", "medium", random.Random(42))
         self.assertEqual(a, b)
         self.assertEqual(a[2], "animals")
+
+    def test_exclude_avoids_repeats(self):
+        pool = pool_for("animals", "easy")
+        first = pool[0][0]
+        for seed in range(20):
+            word, _, _ = choose_word("animals", "easy", random.Random(seed), exclude=[first])
+            self.assertNotEqual(word, first)
 
     def test_difficulty_bands(self):
         self.assertTrue(all(len(w) <= 5 for w, _ in pool_for("animals", "easy")))
