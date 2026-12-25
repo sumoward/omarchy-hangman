@@ -208,15 +208,19 @@ def choose_word(
 ) -> tuple[str, str, str]:
     """Pick ``(word, hint, category)``. ``category=None`` means any.
 
-    Words in *exclude* are avoided whenever at least one alternative exists.
+    Pass recent words in *exclude* from oldest to newest. If all candidates
+    are excluded, still avoid the newest word when possible.
     """
     rng = rng or random.Random()
     chosen = category or rng.choice(categories())
     pool = pool_for(chosen, difficulty)
     if exclude:
-        blocked = {w.strip().upper() for w in exclude}
+        recent = [w.strip().upper() for w in exclude]
+        blocked = set(recent)
         filtered = tuple(entry for entry in pool if entry[0] not in blocked)
         if filtered:
             pool = filtered
+        elif recent:
+            pool = tuple(entry for entry in pool if entry[0] != recent[-1]) or pool
     word, hint = rng.choice(pool)
     return word, hint, chosen

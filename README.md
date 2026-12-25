@@ -113,6 +113,9 @@ MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Brian Ward.
 
 ## Install and remove
 
+These commands require an Omarchy build with shell plugin support
+(`omarchy plugin`). On other systems, use the terminal instructions above.
+
 ```sh
 omarchy plugin add https://github.com/sumoward/omarchy-hangman.git --enable
 omarchy plugin remove io.github.sumoward.hangman

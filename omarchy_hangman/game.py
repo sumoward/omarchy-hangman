@@ -6,6 +6,8 @@ import json
 import os
 import string
 import sys
+import tempfile
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,9 +96,10 @@ class HangmanGame:
     clue_shown: bool = False
 
     def __post_init__(self) -> None:
-        self.word = self.word.strip().upper()
-        if not self.word or not self.word.isalpha():
-            raise ValueError("word must contain letters only")
+        word = self.word.strip()
+        if not word.isascii() or not word.isalpha():
+            raise ValueError("word must contain letters A-Z only")
+        self.word = word.upper()
         if self.max_wrong is None:
             self.max_wrong = MAX_WRONG.get(self.difficulty, 6)
 
@@ -299,29 +302,41 @@ class LifetimeStats:
         target = path or default_stats_path()
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, RecursionError):
             return cls()
         if not isinstance(data, dict):
             return cls()
+
+        def is_count(value: object) -> bool:
+            return type(value) is int and value >= 0
+
+        def count(field: str) -> int:
+            value = data.get(field)
+            return value if is_count(value) else 0
+
         cat_wins = data.get("category_wins")
         return cls(
-            games_played=int(data.get("games_played", 0)),
-            wins=int(data.get("wins", 0)),
-            total_score=int(data.get("total_score", 0)),
-            best_round_score=int(data.get("best_round_score", 0)),
-            current_streak=int(data.get("current_streak", 0)),
-            best_streak=int(data.get("best_streak", 0)),
+            games_played=count("games_played"),
+            wins=count("wins"),
+            total_score=count("total_score"),
+            best_round_score=count("best_round_score"),
+            current_streak=count("current_streak"),
+            best_streak=count("best_streak"),
             category_wins={
-                str(k): int(v) for k, v in cat_wins.items()
+                k: v for k, v in cat_wins.items() if is_count(v)
             } if isinstance(cat_wins, dict) else {},
         )
 
     def save(self, path: Path | None = None) -> bool:
         target = path or default_stats_path()
+        temporary = None
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(
-                json.dumps(
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=target.parent, delete=False
+            ) as handle:
+                temporary = Path(handle.name)
+                json.dump(
                     {
                         "games_played": self.games_played,
                         "wins": self.wins,
@@ -331,15 +346,20 @@ class LifetimeStats:
                         "best_streak": self.best_streak,
                         "category_wins": self.category_wins,
                     },
+                    handle,
                     indent=2,
                     sort_keys=True,
                 )
-                + "\n",
-                encoding="utf-8",
-            )
+                handle.write("\n")
+            os.replace(temporary, target)
+            temporary = None
             return True
         except OSError:
             return False
+        finally:
+            if temporary is not None:
+                with suppress(OSError):
+                    temporary.unlink()
 
     def record(self, game: HangmanGame) -> None:
         self.games_played += 1

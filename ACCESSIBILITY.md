@@ -5,8 +5,11 @@ without sight of colour, animation, or fine timing.
 
 ## What is built in
 
-- **No colour, ever.** Nothing is communicated by colour alone; correct,
-  wrong, repeat, and invalid guesses each get a sentence in words.
+- **Colour is optional.** Nothing is communicated by colour alone; the
+  game describes outcomes in words. Use `--no-colour` (or `--no-color`) to
+  disable ANSI colour. By default, colour is also off with `NO_COLOR`,
+  `TERM=dumb`, or redirected output; `--colour` can force it unless you
+  also specify `--no-colour`.
 - **Screen-reader friendly order.** Each turn prints the gallows, then
   category and difficulty, then the word as spaced letters/underscores
   with its length, then wrong guesses and lives left — a sensible
@@ -18,8 +21,10 @@ without sight of colour, animation, or fine timing.
   key chords. Ctrl+C and Ctrl+D exit cleanly with your score.
 - **Hints without penalty to lives.** A hint costs points only, so asking
   for help never ends a game early.
-- **Works in any terminal**, including over SSH and in a dumb terminal:
-  output is ASCII only, no escape sequences, no cursor addressing.
+- **Plain-text mode works over SSH and in dumb terminals.** The gallows
+  and keyboard use ASCII; some messages use Unicode punctuation, such as
+  an em dash. With colour off, the game emits no ANSI sequences and never
+  uses cursor addressing.
 - **Deterministic mode.** `--seed` lets a teacher or supporter reproduce
   exactly the game someone else is playing.
 

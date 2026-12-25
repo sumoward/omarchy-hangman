@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Recover from malformed lifetime stats, save updates atomically, and warn
+  when a save fails.
+- Keep secret entry hidden in two-player mode, display clues as printable
+  text, and enforce A–Z secret words.
+- Avoid immediate repeats when a word pool is exhausted, and explain bare
+  `solve` and two-player `category` commands.
+- Keep the built-in self-test active with Python optimization enabled.
+
 ## [0.2.0] - 2026-12-22
 
 ### Fixed
