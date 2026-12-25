@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import getpass
 import random
+import re
 import sys
+import warnings
 from pathlib import Path
 
 from . import __version__
@@ -14,6 +16,11 @@ from .words import DIFFICULTIES, categories, choose_word
 
 # Rough English letter frequency, used by the non-interactive demo.
 DEMO_ORDER = "ETAOINSHRDLUCMFWYPVBGKJQXZ"
+_ANSI_ESCAPE = re.compile(
+    r"(?:\x1b[\]PX^_]|\x90|\x98|[\x9d-\x9f])[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c|$)"
+    r"|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]"
+    r"|\x1b[ -/]*[0-~]"
+)
 
 INTERACTIVE_HELP = """Commands:
   a-z                   Guess that letter (including 'h' and 'q'!)
@@ -79,7 +86,12 @@ def _prompt_two_player_game(difficulty: str) -> HangmanGame | None:
     print("Two-player mode: Player 1, enter a secret word (input is hidden).")
     while True:
         try:
-            secret = getpass.getpass("Secret word (letters A-Z only, blank to quit): ").strip()
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", getpass.GetPassWarning)
+                secret = getpass.getpass("Secret word (letters A-Z only, blank to quit): ").strip()
+        except getpass.GetPassWarning:
+            print("Hidden input is unavailable: cannot disable terminal echo.", file=sys.stderr)
+            return None
         except (EOFError, KeyboardInterrupt):
             print()
             return None
@@ -89,7 +101,8 @@ def _prompt_two_player_game(difficulty: str) -> HangmanGame | None:
             print("Please use at least 2 letters A-Z with no spaces or numbers.")
             continue
         try:
-            clue = input("Optional clue for Player 2 (press Enter to skip): ").strip()
+            clue = input("Optional clue for Player 2 (press Enter to skip): ")
+            clue = "".join(filter(str.isprintable, _ANSI_ESCAPE.sub("", clue))).strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return None
@@ -128,27 +141,31 @@ def run_demo(args: argparse.Namespace) -> int:
 
 def run_selftest() -> int:
     """Small built-in checks so a headless install can verify itself."""
+    def check(condition: bool, description: str) -> None:
+        if not condition:
+            raise AssertionError(description)
+
     try:
         game = HangmanGame(word="QUEEN", category="general", difficulty="easy",
                            hint_text="A monarch on a chessboard")
-        assert game.masked == "_ _ _ _ _"
-        assert game.guess("q") == "correct"
-        assert game.guess("Q") == "repeat"
-        assert game.guess("z") == "wrong"
-        assert game.guess("1") == "invalid"
-        assert "Hint:" in game.use_hint()
-        assert game.guess_word("QUEEN") == "won" and game.score() > 0
+        check(game.masked == "_ _ _ _ _", "initial word mask")
+        check(game.guess("q") == "correct", "lowercase letter guess")
+        check(game.guess("Q") == "repeat", "repeated letter guess")
+        check(game.guess("z") == "wrong", "wrong letter guess")
+        check(game.guess("1") == "invalid", "invalid letter guess")
+        check("Hint:" in game.use_hint(), "hint text")
+        check(game.guess_word("QUEEN") == "won" and game.score() > 0, "winning solve and score")
         loser = HangmanGame(word="DOG", difficulty="hard")
         for letter in "BCFHJ":
             loser.guess(letter)
-        assert loser.is_lost and loser.score() == 0
+        check(loser.is_lost and loser.score() == 0, "loss and score")
         for category in categories():
             word, hint, chosen = choose_word(category, "medium", random.Random(1))
-            assert word.isalpha() and hint and chosen == category
+            check(bool(word.isalpha() and hint and chosen == category), f"word pool: {category}")
         session = Session()
         session.record(game)
-        assert session.streak == 1 and session.score > 0
-    except AssertionError as exc:  # pragma: no cover - failure path
+        check(session.streak == 1 and session.score > 0, "session streak and score")
+    except AssertionError as exc:
         print(f"selftest: FAIL ({exc})")
         return 1
     print("selftest: PASS")
@@ -216,6 +233,9 @@ def play_interactive(
                 print(game.use_hint())
                 continue
             if low == "category" or low.startswith("category "):
+                if args.two_player:
+                    print("Categories are not used in two-player mode.")
+                    continue
                 target = low.partition(" ")[2].strip()
                 valid = (*categories(), "any")
                 if not target:
@@ -236,7 +256,7 @@ def play_interactive(
                 else:
                     print(f"Unknown difficulty '{target}'. Choose from: {', '.join(DIFFICULTIES)}")
                 continue
-            if low.startswith("solve "):
+            if low == "solve" or low.startswith("solve "):
                 attempt = low.partition(" ")[2].strip()
                 result = game.guess_word(attempt)
                 if result == "wrong":
@@ -278,7 +298,8 @@ def play_interactive(
         points = session.record(game)
         if not args.no_save and not args.two_player:
             stats.record(game)
-            stats.save(stats_path)
+            if not stats.save(stats_path):
+                print("Warning: could not save all-time stats.", file=sys.stderr)
 
         if game.is_won:
             print(f"\nYou won! The word was {game.word} (+{points} points).")

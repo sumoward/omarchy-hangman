@@ -1,6 +1,7 @@
 import io
 import os
 import random
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -114,6 +115,12 @@ class TestGame(unittest.TestCase):
         with self.assertRaises(ValueError):
             HangmanGame(word="")
 
+    def test_non_ascii_secret_rejected_before_uppercasing(self):
+        for word in ("CAFÉ", "ſun", "ß"):
+            with self.subTest(word=word), self.assertRaises(ValueError):
+                HangmanGame(word=word)
+        self.assertEqual(HangmanGame(word=" dog ").word, "DOG")
+
     def test_session_score_and_streak(self):
         s = Session()
         win = HangmanGame(word="CAT")
@@ -145,6 +152,110 @@ class TestGame(unittest.TestCase):
             self.assertEqual(reloaded.category_wins["animals"], 1)
             self.assertIn("All-Time Stats", reloaded.format_report())
 
+    def test_lifetime_stats_defaults_for_invalid_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            for contents in ("", "{", "null", "[]", "{}"):
+                with self.subTest(contents=contents):
+                    path.write_text(contents, encoding="utf-8")
+                    self.assertEqual(LifetimeStats.load(path), LifetimeStats())
+
+            path.write_text(
+                '{"games_played": 8, "wins": null, "total_score": "30", '
+                '"best_round_score": true, "current_streak": -1, "best_streak": 1.5, '
+                '"category_wins": {"animals": 2, "school": false, "general": -2}}',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                LifetimeStats.load(path),
+                LifetimeStats(games_played=8, category_wins={"animals": 2}),
+            )
+
+    def test_lifetime_stats_repairs_inconsistent_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            path.write_text(
+                '{"games_played": null, "wins": 5, "current_streak": 3, "best_streak": 1}',
+                encoding="utf-8",
+            )
+            stats = LifetimeStats.load(path)
+            self.assertEqual(stats.games_played, 5)
+            self.assertEqual(stats.wins, 5)
+            self.assertEqual(stats.current_streak, 3)
+            self.assertEqual(stats.best_streak, 3)
+            self.assertIn("5 (100%)", stats.format_report())
+
+    def test_atomic_stats_save_leaves_old_file_untouched_until_replace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            old_stats = LifetimeStats(games_played=1)
+            new_stats = LifetimeStats(games_played=2)
+            self.assertTrue(old_stats.save(path))
+            replace = os.replace
+
+            def replace_stats(source, target):
+                self.assertNotEqual(source, path)
+                self.assertEqual(source.parent, path.parent)
+                self.assertEqual(target, path)
+                self.assertEqual(LifetimeStats.load(path), old_stats)
+                self.assertEqual(LifetimeStats.load(source), new_stats)
+                replace(source, target)
+
+            with mock.patch("omarchy_hangman.game.os.replace", side_effect=replace_stats) as patched:
+                self.assertTrue(new_stats.save(path))
+            patched.assert_called_once()
+            self.assertEqual(LifetimeStats.load(path), new_stats)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_failed_stats_replace_preserves_old_file_and_removes_temporary_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            old_stats = LifetimeStats(games_played=1)
+            self.assertTrue(old_stats.save(path))
+            with mock.patch("omarchy_hangman.game.os.replace", side_effect=OSError):
+                self.assertFalse(LifetimeStats(games_played=2).save(path))
+            self.assertEqual(LifetimeStats.load(path), old_stats)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_atomic_stats_save_preserves_existing_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            self.assertTrue(LifetimeStats().save(path))
+            path.chmod(0o640)
+            updated = LifetimeStats(games_played=2)
+            self.assertTrue(updated.save(path))
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+            self.assertEqual(LifetimeStats.load(path), updated)
+
+    def test_atomic_stats_save_updates_symlink_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            target = directory / "shared" / "game-stats.json"
+            path = directory / "stats.json"
+            self.assertTrue(LifetimeStats(games_played=1).save(target))
+            path.symlink_to(target.relative_to(directory))
+            updated = LifetimeStats(games_played=2)
+            self.assertTrue(updated.save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(LifetimeStats.load(target), updated)
+
+    def test_atomic_stats_save_rejects_broken_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            path = directory / "stats.json"
+            path.symlink_to("missing.json")
+            self.assertFalse(LifetimeStats().save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(list(directory.iterdir()), [path])
+
+    def test_atomic_stats_save_preserves_symlink_loop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            path.symlink_to(path.name)
+            self.assertFalse(LifetimeStats().save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
 
 class TestWords(unittest.TestCase):
     def test_categories_present_and_kid_safe_shape(self):
@@ -173,6 +284,19 @@ class TestWords(unittest.TestCase):
         for seed in range(20):
             word, _, _ = choose_word("animals", "easy", random.Random(seed), exclude=[first])
             self.assertNotEqual(word, first)
+
+    def test_exhausted_pool_still_avoids_most_recent_word(self):
+        pool = pool_for("animals", "easy")
+        recent = [word.lower() for word, _ in pool]
+        for seed in range(len(pool)):
+            word, _, _ = choose_word("animals", "easy", random.Random(seed), exclude=iter(recent))
+            self.assertNotEqual(word, recent[-1].upper())
+
+    def test_exhausted_single_word_pool_can_reuse_word(self):
+        only = ("CAT", "A small pet that purrs")
+        with mock.patch("omarchy_hangman.words.pool_for", return_value=(only,)):
+            self.assertEqual(choose_word("animals", exclude=["CAT"]), (*only, "animals"))
+            self.assertEqual(choose_word("animals", exclude=iter(())), (*only, "animals"))
 
     def test_difficulty_bands(self):
         self.assertTrue(all(len(w) <= 5 for w, _ in pool_for("animals", "easy")))

@@ -25,4 +25,16 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
       - name: Self-test
-        run: python3 -m omarchy_hangman --selftest
+        run: |
+          python -m omarchy_hangman --selftest
+          python -O -m omarchy_hangman --selftest
+      - name: Validate launcher and manifest
+        run: |
+          bash -n scripts/launch.sh
+          python -m json.tool manifest.json >/dev/null
+      - name: Smoke test installed wheel
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/hangman-wheel" .
+          python -m pip install --no-deps "$RUNNER_TEMP"/hangman-wheel/*.whl
+          cd "$RUNNER_TEMP"
+          omarchy-hangman --selftest
