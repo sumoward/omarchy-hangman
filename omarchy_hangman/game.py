@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import string
 import sys
 import tempfile
@@ -358,6 +359,8 @@ class LifetimeStats:
                     sort_keys=True,
                 )
                 handle.write("\n")
+            if target.exists():
+                os.chmod(temporary, stat.S_IMODE(target.stat().st_mode))
             os.replace(temporary, target)
             temporary = None
             return True

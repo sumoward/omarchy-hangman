@@ -1,6 +1,7 @@
 import io
 import os
 import random
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -215,6 +216,16 @@ class TestGame(unittest.TestCase):
                 self.assertFalse(LifetimeStats(games_played=2).save(path))
             self.assertEqual(LifetimeStats.load(path), old_stats)
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_atomic_stats_save_preserves_existing_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            self.assertTrue(LifetimeStats().save(path))
+            path.chmod(0o640)
+            updated = LifetimeStats(games_played=2)
+            self.assertTrue(updated.save(path))
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+            self.assertEqual(LifetimeStats.load(path), updated)
 
     def test_atomic_stats_save_updates_symlink_target(self):
         with tempfile.TemporaryDirectory() as tmp:
