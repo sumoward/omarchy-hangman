@@ -333,6 +333,13 @@ class LifetimeStats:
         target = path or default_stats_path()
         temporary = None
         try:
+            if target.is_symlink():
+                try:
+                    target = target.resolve()
+                except RuntimeError:
+                    return False
+                if target.is_symlink():
+                    return False
             target.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
                 mode="w", encoding="utf-8", dir=target.parent, delete=False

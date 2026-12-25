@@ -216,6 +216,26 @@ class TestGame(unittest.TestCase):
             self.assertEqual(LifetimeStats.load(path), old_stats)
             self.assertEqual(list(path.parent.iterdir()), [path])
 
+    def test_atomic_stats_save_updates_symlink_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            target = directory / "shared" / "game-stats.json"
+            path = directory / "stats.json"
+            self.assertTrue(LifetimeStats(games_played=1).save(target))
+            path.symlink_to(target.relative_to(directory))
+            updated = LifetimeStats(games_played=2)
+            self.assertTrue(updated.save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(LifetimeStats.load(target), updated)
+
+    def test_atomic_stats_save_preserves_symlink_loop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            path.symlink_to(path.name)
+            self.assertFalse(LifetimeStats().save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
 
 class TestWords(unittest.TestCase):
     def test_categories_present_and_kid_safe_shape(self):
