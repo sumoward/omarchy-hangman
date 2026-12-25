@@ -314,14 +314,16 @@ class LifetimeStats:
             value = data.get(field)
             return value if is_count(value) else 0
 
+        wins = count("wins")
+        current_streak = count("current_streak")
         cat_wins = data.get("category_wins")
         return cls(
-            games_played=count("games_played"),
-            wins=count("wins"),
+            games_played=max(count("games_played"), wins),
+            wins=wins,
             total_score=count("total_score"),
             best_round_score=count("best_round_score"),
-            current_streak=count("current_streak"),
-            best_streak=count("best_streak"),
+            current_streak=current_streak,
+            best_streak=max(count("best_streak"), current_streak),
             category_wins={
                 k: v for k, v in cat_wins.items() if is_count(v)
             } if isinstance(cat_wins, dict) else {},

@@ -170,6 +170,20 @@ class TestGame(unittest.TestCase):
                 LifetimeStats(games_played=8, category_wins={"animals": 2}),
             )
 
+    def test_lifetime_stats_repairs_inconsistent_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stats.json"
+            path.write_text(
+                '{"games_played": null, "wins": 5, "current_streak": 3, "best_streak": 1}',
+                encoding="utf-8",
+            )
+            stats = LifetimeStats.load(path)
+            self.assertEqual(stats.games_played, 5)
+            self.assertEqual(stats.wins, 5)
+            self.assertEqual(stats.current_streak, 3)
+            self.assertEqual(stats.best_streak, 3)
+            self.assertIn("5 (100%)", stats.format_report())
+
     def test_atomic_stats_save_leaves_old_file_untouched_until_replace(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "stats.json"
