@@ -228,6 +228,15 @@ class TestGame(unittest.TestCase):
             self.assertTrue(path.is_symlink())
             self.assertEqual(LifetimeStats.load(target), updated)
 
+    def test_atomic_stats_save_rejects_broken_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            path = directory / "stats.json"
+            path.symlink_to("missing.json")
+            self.assertFalse(LifetimeStats().save(path))
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(list(directory.iterdir()), [path])
+
     def test_atomic_stats_save_preserves_symlink_loop(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "stats.json"

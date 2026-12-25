@@ -335,10 +335,8 @@ class LifetimeStats:
         try:
             if target.is_symlink():
                 try:
-                    target = target.resolve()
+                    target = target.resolve(strict=True)
                 except RuntimeError:
-                    return False
-                if target.is_symlink():
                     return False
             target.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
