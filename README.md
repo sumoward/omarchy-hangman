@@ -15,24 +15,31 @@ that work on the machine you already have.
 
 ## Features
 
-- **Nine categories (265+ words)** — `animals`, `food`, `nature`, `school`,
-  `science`, `places`, `space`, `sports`, and `general`, all offline and
-  kid-safe, each word with a clue. Words don't repeat back-to-back.
+- **Nine categories (271 entries, 260 distinct words)** — `animals`, `food`,
+  `nature`, `school`, `science`, `places`, `space`, `sports`, and `general`,
+  all offline and kid-safe, each word with a clue. The game avoids recent words
+  when possible and won't repeat the last word if there's an alternative.
 - **Difficulty** — easy (short words, 8 lives), medium (6 lives),
   hard (long words, 5 lives).
 - **Visual A–Z keyboard & lives meter** — shows remaining, matched, and
   eliminated letters plus a visual lives bar alongside the 7-stage ASCII gallows.
-- **Full-word solve** — type `solve <word>` (or the full word directly) to solve
-  in one shot; a wrong guess costs one life.
+- **Full-word solve** — type `solve <word>` or enter a word of the same length
+  as the secret. A wrong guess costs one life.
 - **Two-player pass-and-play (`--two-player`)** — Player 1 enters a secret word
-  (hidden via `getpass`) and an optional clue, then hands the keyboard to Player 2.
+  of at least two A–Z letters and an optional clue, then hands the keyboard to
+  Player 2. If the terminal can't hide secret input, the game exits without
+  echoing the secret. Clues are sanitized before display. Rounds count toward
+  the session score only, not lifetime stats.
 - **Hints** — first a persistent clue shown on the board, then a revealed
-  letter. Hints cost points, never a life.
+  letter. If there's no clue, the first hint reveals a letter. Hints cost
+  points, never a life.
 - **Persistent stats & streaks** — score, win rate, best round, best streak, and
-  wins by category saved locally to `~/.local/share/omarchy-hangman/stats.json`
-  (view with `--stats` or `stats`; disable with `--no-save`).
-- **Optional ANSI colour** — automatically disabled on non-TTYs, `NO_COLOR`,
-  `TERM=dumb`, or `--no-colour`.
+  wins by category saved locally to `$XDG_DATA_HOME/omarchy-hangman/stats.json`
+  (or `~/.local/share/omarchy-hangman/stats.json` if `XDG_DATA_HOME` is unset or
+  empty). View with `--stats` or in-game `stats`. Use `--no-save` to play
+  without reading or writing the file; explicit `--stats` still reads it.
+- **Optional ANSI colour** — off by default on non-TTYs, with `NO_COLOR` or
+  `TERM=dumb`. `--colour` overrides those defaults but not `--no-colour`.
 - **Reproducible & headless-friendly** — `--seed`, `--demo`, and `--selftest`.
 
 ## Install and run
@@ -73,7 +80,7 @@ letter! Multi-letter commands:
 | `solve <word>` | Attempt to solve the full word at once |
 | `hint` (or `?`) | Take a hint (clue first, then a revealed letter) |
 | `new` (or `skip`) | Start a fresh word |
-| `category <name\|any>` | Change category for the next round |
+| `category <name\|any>` | Change category for the next round (not used in two-player mode) |
 | `difficulty <easy\|medium\|hard>` | Change difficulty for the next round |
 | `stats` | Show all-time local stats |
 | `help` | Show command list |
@@ -91,9 +98,9 @@ omarchy-hangman [--category {animals,food,general,nature,places,school,science,s
 ## Accessibility
 
 Every state change is spelled out in plain text ("Yes! 'A' is in the word.",
-"Lives left: 4") and never conveyed by colour alone. `--no-colour`, `NO_COLOR`,
-`TERM=dumb`, and non-TTY output produce clean monochrome ASCII. See
-[ACCESSIBILITY.md](ACCESSIBILITY.md).
+"Lives left: 4") and never conveyed by colour alone. With colour off, output
+is plain text: the gallows and keyboard use ASCII, but some messages contain
+Unicode punctuation. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Development
 

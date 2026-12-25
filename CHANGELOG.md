@@ -12,9 +12,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
   when a save fails.
 - Keep secret entry hidden in two-player mode, display clues as printable
   text, and enforce A–Z secret words.
-- Avoid immediate repeats when a word pool is exhausted, and explain bare
-  `solve` and two-player `category` commands.
+- When every candidate word was played recently, still avoid the last word
+  if there's an alternative. Explain bare `solve` and two-player
+  `category` commands.
 - Keep the built-in self-test active with Python optimization enabled.
+
+### Changed
+
+- Run tests with pytest in CI and add optimized self-test, launcher syntax,
+  manifest JSON, and installed-wheel checks.
 
 ## [0.2.0] - 2026-12-22
 
@@ -30,8 +36,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Expanded word lists to 265+ words across nine categories (added `space` and
-  `sports`) and prevented back-to-back repeat words within a session.
+- Expanded word lists to 271 entries across nine categories (added `space`
+  and `sports`) and added recent-word avoidance within a session.
 - Visual A–Z keyboard strip, lives bar, persistent clue display on the board,
   and optional ANSI colours (respecting `NO_COLOR`, `TERM=dumb`, `--no-colour`).
 - Full-word solve (`solve <word>` or typing a word of matching length).
