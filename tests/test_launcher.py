@@ -30,6 +30,8 @@ class TestLauncher(unittest.TestCase):
                 ([], b"\n"),
                 (["--category", "two words", "", "quote's", "écho"], b"\n"),
                 (["--demo", "--category", "animals", "--seed", "10"], b""),
+                (["-h"], b""),
+                (["--help"], b""),
             ):
                 with self.subTest(args=args):
                     result = subprocess.run(

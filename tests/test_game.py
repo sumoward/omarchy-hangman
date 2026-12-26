@@ -58,6 +58,17 @@ class TestGame(unittest.TestCase):
         self.assertTrue(g.is_won)
         self.assertGreater(g.score(), 0)
 
+    def test_non_ascii_guesses_rejected_before_uppercasing(self):
+        game = HangmanGame(word="HORSE", difficulty="easy")
+        for guess in ("K", "ß", "ſ"):
+            with self.subTest(letter=guess):
+                self.assertEqual(game.guess(guess), "invalid")
+        for guess in ("PICK", "ß", "horſe"):
+            with self.subTest(word=guess):
+                self.assertEqual(game.guess_word(guess), "invalid")
+        self.assertEqual(game.remaining, 8)
+        self.assertEqual(game.masked, "_ _ _ _ _")
+
     def test_difficulty_lives(self):
         self.assertEqual(HangmanGame(word="CAT", difficulty="easy").max_wrong, 8)
         self.assertEqual(HangmanGame(word="CAT", difficulty="medium").max_wrong, 6)

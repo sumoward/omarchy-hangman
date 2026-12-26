@@ -137,9 +137,10 @@ class HangmanGame:
         Returns one of ``correct``, ``wrong``, ``repeat``, ``invalid``,
         ``won`` or ``lost``.
         """
-        letter = (letter or "").strip().upper()
-        if len(letter) != 1 or not letter.isalpha() or not letter.isascii():
+        letter = (letter or "").strip()
+        if len(letter) != 1 or not letter.isascii() or not letter.isalpha():
             return "invalid"
+        letter = letter.upper()
         if self.is_over:
             return "won" if self.is_won else "lost"
         if letter in self.guessed or letter in self.wrong_guesses:
@@ -156,9 +157,10 @@ class HangmanGame:
         Returns ``won``, ``wrong``, ``repeat``, ``invalid``, or ``lost``.
         A wrong full-word attempt costs one life.
         """
-        cleaned = (attempt or "").strip().upper()
-        if len(cleaned) < 2 or not cleaned.isalpha() or not cleaned.isascii():
+        cleaned = (attempt or "").strip()
+        if len(cleaned) < 2 or not cleaned.isascii() or not cleaned.isalpha():
             return "invalid"
+        cleaned = cleaned.upper()
         if self.is_over:
             return "won" if self.is_won else "lost"
         if cleaned == self.word:

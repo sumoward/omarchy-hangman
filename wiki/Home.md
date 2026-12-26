@@ -19,6 +19,8 @@ Or, as an Omarchy plugin, click the bar tile (`BarWidget.qml`) or run the launch
 ./scripts/launch.sh --category animals --difficulty easy
 ```
 
+`./scripts/launch.sh -h` and `--help` print usage without opening a terminal.
+
 ## Pages
 
 - [Playing](Playing.md) — rules, controls, 9 categories, full-word solve, 2-player mode, stats.

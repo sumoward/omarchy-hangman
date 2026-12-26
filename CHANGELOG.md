@@ -8,6 +8,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Print launcher help directly for `-h` as well as `--help`, without opening a terminal.
+- Reject non-ASCII letter and word guesses without costing a life, even when
+  their case conversion produces ASCII letters.
 - Recover from malformed lifetime stats, save updates atomically, and warn
   when a save fails.
 - Keep secret entry hidden in two-player mode, display clues as printable
