@@ -69,10 +69,12 @@ configured `category` and `difficulty` settings into `scripts/launch.sh`:
 ./scripts/launch.sh --category school --difficulty easy
 ```
 
+`./scripts/launch.sh -h` (or `--help`) prints usage without opening a terminal.
+
 ## Controls and options
 
 In game, every single letter `a`–`z` (including `h` and `q`) always guesses that
-letter! Multi-letter commands:
+letter! Letter and word guesses accept ASCII letters only. Multi-letter commands:
 
 | Input | Action |
 | --- | --- |

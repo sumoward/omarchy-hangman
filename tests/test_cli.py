@@ -94,6 +94,25 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("You won!", text)
 
+    def test_non_ascii_guesses_are_invalid_without_costing_a_life(self):
+        for guess, feedback in (
+            ("K", "Please type a letter A-Z"),
+            ("milKs", "Please type a letter A-Z"),
+            ("SOLVE PICK", "Usage: solve <word> (letters A-Z only)."),
+            ("solve ß", "Usage: solve <word> (letters A-Z only)."),
+        ):
+            with self.subTest(guess=guess):
+                game = HangmanGame(word="HORSE", difficulty="easy")
+                with (
+                    mock.patch("omarchy_hangman.cli._new_game", return_value=game),
+                    mock.patch("builtins.input", side_effect=[guess, "quit"]),
+                ):
+                    code, out = run(["--no-save", "--no-colour"])
+                self.assertEqual(code, 0)
+                self.assertIn(feedback, out)
+                self.assertEqual(game.remaining, 8)
+                self.assertEqual(game.masked, "_ _ _ _ _")
+
     def test_stats_save_failure_warns_without_interrupting_the_game(self):
         inputs = ["solve horse", "n"]
         fake_game = HangmanGame(word="HORSE", category="animals")

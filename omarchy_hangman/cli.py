@@ -257,7 +257,7 @@ def play_interactive(
                     print(f"Unknown difficulty '{target}'. Choose from: {', '.join(DIFFICULTIES)}")
                 continue
             if low == "solve" or low.startswith("solve "):
-                attempt = low.partition(" ")[2].strip()
+                attempt = raw.partition(" ")[2].strip()
                 result = game.guess_word(attempt)
                 if result == "wrong":
                     print(f"Not '{attempt.upper()}' — that costs a life.")
@@ -268,8 +268,8 @@ def play_interactive(
                 continue
 
             # Single letter A-Z ALWAYS guesses the letter (including 'h' and 'q'!).
-            if len(low) == 1 and low.isalpha() and low.isascii():
-                result = game.guess(low)
+            if len(raw) == 1 and raw.isascii() and raw.isalpha():
+                result = game.guess(raw)
                 messages = {
                     "correct": f"Yes! '{low.upper()}' is in the word.",
                     "wrong": f"No, '{low.upper()}' is not in the word.",
@@ -281,8 +281,8 @@ def play_interactive(
                 continue
 
             # Typing a multi-letter alphabetic word matching word length acts as a solve attempt.
-            if low.isalpha() and low.isascii() and len(low) == len(game.word):
-                result = game.guess_word(low)
+            if len(raw) == len(game.word) and raw.isascii() and raw.isalpha():
+                result = game.guess_word(raw)
                 if result == "wrong":
                     print(f"Not '{low.upper()}' — that costs a life.")
                 elif result == "repeat":

@@ -24,7 +24,8 @@ Every single letter `a`–`z` (including `h` and `q`) always guesses that letter
 | `quit`, `exit`, or `:q` | Stop and show your score |
 | Ctrl+C / Ctrl+D | Stop cleanly |
 
-Repeated and invalid guesses cost nothing. The board displays an A–Z keyboard
+Letter and word guesses accept ASCII letters only. Repeated and invalid guesses
+cost nothing. The board displays an A–Z keyboard
 strip and a visual lives meter, with optional ANSI colours. Colour is off by
 default on non-TTYs, with `NO_COLOR` or `TERM=dumb`. `--colour` overrides
 those defaults but not `--no-colour`.

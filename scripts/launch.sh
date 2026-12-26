@@ -13,7 +13,7 @@ fi
 # Headless modes need no terminal emulator.
 for arg in "$@"; do
     case "$arg" in
-        --demo|--selftest|--list-categories|--stats|--help|--version)
+        --demo|--selftest|--list-categories|--stats|-h|--help|--version)
             exec python3 -m omarchy_hangman "$@"
             ;;
     esac
